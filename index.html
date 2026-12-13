@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LabOps Monitor — Sistem Inventaris & Maintenance Lab Komputer</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        slate: {
+                            850: '#172033',
+                            900: '#0f172a',
+                            950: '#090e1a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-emerald-500/30 selection:text-emerald-200">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-slate-900/90 backdrop-blur-md border-b border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20 shrink-0">
+                    <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+                        LabOps Monitor
+                        <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-slate-800 text-emerald-400 border border-emerald-500/30">v2.1</span>
+                    </h1>
+                    <p class="text-xs text-slate-400 hidden sm:block">Manajemen Hardware, Software & Maintenance 3 Lab Komputer</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2 sm:gap-3">
+                <div class="relative inline-block text-left">
+                    <button id="btn-backup-menu" type="button" onclick="toggleBackupMenu()" class="inline-flex items-center gap-2 px-3 py-2 text-xs sm:text-sm font-medium rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 transition">
+                        <svg class="w-4 h-4 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                        </svg>
+                        <span class="hidden md:inline">Backup / Export</span>
+                    </button>
+                    <!-- Dropdown Backup -->
+                    <div id="backup-dropdown" class="hidden origin-top-right absolute right-0 mt-2 w-56 rounded-xl shadow-2xl bg-slate-800 border border-slate-700 ring-1 ring-black ring-opacity-5 divide-y divide-slate-700/70 z-40">
+                        <div class="py-1.5">
+                            <button onclick="exportCSV(); toggleBackupMenu();" class="w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-700/70 flex items-center gap-2.5">
+                                <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                Export ke Excel (CSV)
+                            </button>
+                            <button onclick="exportJSON(); toggleBackupMenu();" class="w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-700/70 flex items-center gap-2.5">
+                                <svg class="w-4 h-4 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"/></svg>
+                                Backup Data (JSON)
+                            </button>
+                            <label class="w-full text-left px-4 py-2.5 text-sm text-slate-200 hover:bg-slate-700/70 flex items-center gap-2.5 cursor-pointer">
+                                <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                Restore Data (JSON)
+                                <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="importJSON(event)">
+                            </label>
+                        </div>
+                        <div class="py-1.5">
+                            <button onclick="openResetConfirmModal(); toggleBackupMenu();" class="w-full text-left px-4 py-2.5 text-sm text-rose-400 hover:bg-rose-500/10 flex items-center gap-2.5">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+                                Reset Data Contoh
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="openAssetModal()" class="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 text-xs sm:text-sm font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/25 transition active:scale-95">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span>Tambah Unit / Aset</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+        <!-- 1. KPI Summary Cards -->
+        <section aria-label="Ringkasan Statistik Perangkat" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <!-- Total Unit -->
+            <div class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-sm hover:border-slate-700 transition">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Unit / Perangkat</span>
+                    <div class="w-9 h-9 rounded-xl bg-slate-800 text-slate-300 flex items-center justify-center">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-baseline gap-2">
+                    <span id="kpi-total" class="text-3xl font-bold text-white font-mono">0</span>
+                    <span id="kpi-total-entries" class="text-xs text-slate-400">dari 0 entri data</span>
+                </div>
+            </div>
+
+            <!-- Siap Pakai (Emerald) -->
+            <div onclick="setStatusFilter('Siap Pakai')" class="cursor-pointer bg-slate-900 border border-emerald-500/20 hover:border-emerald-500/50 rounded-2xl p-5 shadow-sm transition group">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Siap Pakai</span>
+                    <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-400 flex items-center justify-center group-hover:scale-105 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span id="kpi-ready" class="text-3xl font-bold text-emerald-400 font-mono">0</span>
+                    <span id="kpi-ready-pct" class="text-xs font-medium px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-300">0%</span>
+                </div>
+            </div>
+
+            <!-- Dalam Pengerjaan (Amber) -->
+            <div onclick="setStatusFilter('Dalam Pengerjaan')" class="cursor-pointer bg-slate-900 border border-amber-500/20 hover:border-amber-500/50 rounded-2xl p-5 shadow-sm transition group">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-amber-400">Dalam Pengerjaan</span>
+                    <div class="w-9 h-9 rounded-xl bg-amber-500/10 text-amber-400 flex items-center justify-center group-hover:scale-105 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span id="kpi-progress" class="text-3xl font-bold text-amber-400 font-mono">0</span>
+                    <span id="kpi-progress-pct" class="text-xs font-medium px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-300">0%</span>
+                </div>
+            </div>
+
+            <!-- Selesai Pengerjaan (Blue) -->
+            <div onclick="setStatusFilter('Selesai Pengerjaan')" class="cursor-pointer bg-slate-900 border border-blue-500/20 hover:border-blue-500/50 rounded-2xl p-5 shadow-sm transition group">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-blue-400">Selesai Pengerjaan</span>
+                    <div class="w-9 h-9 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center group-hover:scale-105 transition">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4" />
+                        </svg>
+                    </div>
+                </div>
+                <div class="mt-3 flex items-baseline justify-between">
+                    <span id="kpi-done" class="text-3xl font-bold text-blue-400 font-mono">0</span>
+                    <span id="kpi-done-pct" class="text-xs font-medium px-2 py-0.5 rounded-full bg-blue-500/10 text-blue-300">0%</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. Filter Bar & Search Controls -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                <!-- Lab Tabs -->
+                <div class="flex flex-wrap items-center gap-1.5 bg-slate-950 p-1.5 rounded-xl border border-slate-800/80" id="lab-tabs">
+                    <button data-lab="ALL" onclick="setLabFilter('ALL')" class="lab-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-slate-800 text-white shadow">Semua Lab</button>
+                    <button data-lab="Lab 1" onclick="setLabFilter('Lab 1')" class="lab-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition">Lab 1</button>
+                    <button data-lab="Lab 2" onclick="setLabFilter('Lab 2')" class="lab-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition">Lab 2</button>
+                    <button data-lab="Lab 3" onclick="setLabFilter('Lab 3')" class="lab-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition">Lab 3</button>
+                </div>
+
+                <!-- Status Filter Pills & Search -->
+                <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 flex-1 lg:justify-end">
+                    <select id="status-select" onchange="setStatusFilter(this.value)" class="bg-slate-950 border border-slate-800 text-slate-200 text-sm rounded-xl px-3.5 py-2.5 focus:outline-none focus:border-emerald-500 transition">
+                        <option value="ALL">Status: Semua Status</option>
+                        <option value="Siap Pakai">🟢 Siap Pakai</option>
+                        <option value="Dalam Pengerjaan">🟡 Dalam Pengerjaan</option>
+                        <option value="Selesai Pengerjaan">🔵 Selesai Pengerjaan</option>
+                    </select>
+
+                    <div class="relative flex-1 sm:max-w-xs">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none">
+                            <svg class="w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                        </div>
+                        <input type="text" id="search-input" oninput="handleSearch(this.value)" placeholder="Cari kode PC, CPU, RAM, OS, catatan..." class="w-full bg-slate-950 border border-slate-800 text-slate-100 placeholder-slate-500 text-sm rounded-xl pl-10 pr-9 py-2.5 focus:outline-none focus:border-emerald-500 transition">
+                        <button id="clear-search-btn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-500 hover:text-slate-300">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. Ringkasan Rekap Spesifikasi & Distribusi per Lab -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden">
+            <button type="button" onclick="toggleSpecSummary()" class="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-slate-800/40 transition">
+                <div class="flex items-center gap-2.5">
+                    <svg class="w-5 h-5 text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+                    </svg>
+                    <span class="font-semibold text-sm text-slate-200">Rekapitulasi Jumlah Unit per Lab & Spesifikasi Hardware</span>
+                </div>
+                <svg id="spec-summary-chevron" class="w-5 h-5 text-slate-400 transform transition-transform duration-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+            </button>
+            <div id="spec-summary-body" class="px-5 pb-5 pt-2 border-t border-slate-800/80 grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <!-- Rekap Per Lab -->
+                <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Distribusi Kondisi per Ruangan</h3>
+                    <div id="lab-breakdown-list" class="space-y-3"></div>
+                </div>
+                <!-- Rekap Spesifikasi Hardware -->
+                <div class="lg:col-span-2 bg-slate-950/70 border border-slate-800 rounded-xl p-4">
+                    <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">Rekap Jumlah Berdasarkan Spesifikasi Hardware (Sesuai Filter)</h3>
+                    <div id="hw-spec-breakdown" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-48 overflow-y-auto pr-1"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. Main Inventory & Maintenance Table -->
+        <section class="bg-slate-900 border border-slate-800 rounded-2xl shadow-xl overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-base font-bold text-white">Daftar Inventaris & Status Maintenance</h2>
+                    <p id="table-subtitle" class="text-xs text-slate-400 mt-0.5">Menampilkan seluruh perangkat di semua laboratorium</p>
+                </div>
+                <div class="flex items-center gap-2 text-xs text-slate-400">
+                    <span class="inline-block w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+                    <span>Auto-save aktif di browser</span>
+                </div>
+            </div>
+
+            <!-- Desktop Table View -->
+            <div class="hidden md:block overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-950/60 border-b border-slate-800 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                            <th class="py-3.5 px-4">Unit & Lokasi</th>
+                            <th class="py-3.5 px-4">Spesifikasi Hardware</th>
+                            <th class="py-3.5 px-4">Spesifikasi Software</th>
+                            <th class="py-3.5 px-4 text-center">Jml</th>
+                            <th class="py-3.5 px-4">Terakhir Maintenance</th>
+                            <th class="py-3.5 px-4">Status & Catatan Teknis</th>
+                            <th class="py-3.5 px-4 text-right">Aksi Cepat</th>
+                        </tr>
+                    </thead>
+                    <tbody id="asset-table-body" class="divide-y divide-slate-800/80 text-sm">
+                        <!-- Rendered via JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Mobile Card View -->
+            <div id="asset-mobile-list" class="md:hidden divide-y divide-slate-800">
+                <!-- Rendered via JS -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden py-16 px-4 text-center">
+                <div class="w-14 h-14 mx-auto rounded-2xl bg-slate-800 text-slate-400 flex items-center justify-center mb-3">
+                    <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    </svg>
+                </div>
+                <h3 class="text-base font-semibold text-slate-200">Tidak ada unit yang sesuai filter</h3>
+                <p class="text-sm text-slate-400 mt-1 max-w-md mx-auto">Coba ubah kata kunci pencarian, pilih lab lain, atau tambahkan aset baru ke dalam daftar.</p>
+                <button onclick="resetAllFilters()" class="mt-4 px-4 py-2 text-xs font-semibold rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 transition">
+                    Reset Semua Filter
+                </button>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-800/80 py-4 px-4 text-center text-xs text-slate-500">
+        LabOps Monitor • Sistem Pencatatan Hardware, Software & Riwayat Maintenance Teknisi Lab
+    </footer>
+
+    <!-- Modal Form Tambah / Edit Unit -->
+    <div id="asset-modal" class="fixed inset-0 z-50 hidden overflow-y-auto" aria-labelledby="modal-title" role="dialog" aria-modal="true">
+        <div class="flex items-end sm:items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <!-- Backdrop -->
+            <div onclick="closeAssetModal()" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm transition-opacity"></div>
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+            <!-- Modal Panel -->
+            <div class="relative inline-block align-bottom bg-slate-900 border border-slate-700 rounded-2xl text-left overflow-hidden shadow-2xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl w-full">
+                <form id="asset-form" onsubmit="saveAsset(event)">
+                    <input type="hidden" id="asset-id">
+                    <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+                        <h3 id="modal-title" class="text-lg font-bold text-white">Tambah Unit / Aset Baru</h3>
+                        <button type="button" onclick="closeAssetModal()" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                        </button>
+                    </div>
+
+                    <div class="px-6 py-5 space-y-4 max-h-[75vh] overflow-y-auto">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                            <div class="sm:col-span-1">
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Kode / Nama Unit *</label>
+                                <input type="text" id="field-code" required placeholder="Contoh: LAB1-PC01" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Lokasi Lab *</label>
+                                <select id="field-lab" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                                    <option value="Lab 1">Lab 1</option>
+                                    <option value="Lab 2">Lab 2</option>
+                                    <option value="Lab 3">Lab 3</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Jumlah Unit *</label>
+                                <input type="number" id="field-qty" min="1" max="500" value="1" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-mono text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Spesifikasi Hardware (CPU, RAM, Storage, GPU/Monitor) *</label>
+                            <input type="text" id="field-hw" required placeholder="Contoh: Intel Core i5-12400, RAM 16GB DDR4, NVMe SSD 512GB" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Spesifikasi Software (OS & Aplikasi Utama) *</label>
+                            <input type="text" id="field-sw" required placeholder="Contoh: Windows 11 Pro, Office 2021, VS Code, Chrome" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Terakhir Maintenance *</label>
+                                <input type="date" id="field-date" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Status Kondisi *</label>
+                                <select id="field-status" required class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500">
+                                    <option value="Siap Pakai">Siap Pakai</option>
+                                    <option value="Dalam Pengerjaan">Dalam Pengerjaan</option>
+                                    <option value="Selesai Pengerjaan">Selesai Pengerjaan</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Catatan Teknis / Riwayat Kendala</label>
+                            <textarea id="field-notes" rows="3" placeholder="Contoh: Ganti thermal paste, pembersihan debu, atau kendala RAM/OS yang sedang ditangani..." class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="px-6 py-4 bg-slate-950/60 border-t border-slate-800 flex items-center justify-end gap-3">
+                        <button type="button" onclick="closeAssetModal()" class="px-4 py-2 text-sm font-medium rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Batal</button>
+                        <button type="submit" class="px-5 py-2 text-sm font-semibold rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition">Simpan Data</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal (Pengganti confirm() / alert()) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog" aria-modal="true">
+        <div class="flex items-center justify-center min-h-screen px-4 text-center">
+            <div onclick="closeConfirmModal()" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm"></div>
+            <div class="relative inline-block bg-slate-900 border border-slate-700 rounded-2xl p-6 text-left shadow-2xl max-w-md w-full z-10">
+                <div class="flex items-start gap-4">
+                    <div id="confirm-icon" class="w-10 h-10 rounded-xl bg-rose-500/15 text-rose-400 flex items-center justify-center shrink-0">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    </div>
+                    <div>
+                        <h3 id="confirm-title" class="text-base font-bold text-white">Konfirmasi Tindakan</h3>
+                        <p id="confirm-message" class="text-sm text-slate-400 mt-1">Apakah Anda yakin ingin melanjutkan?</p>
+                    </div>
+                </div>
+                <div class="mt-6 flex justify-end gap-3">
+                    <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 text-sm font-medium rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 transition">Batal</button>
+                    <button type="button" id="confirm-action-btn" class="px-4 py-2 text-sm font-semibold rounded-xl bg-rose-600 hover:bg-rose-500 text-white transition">Ya, Lanjutkan</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * State & Penyimpanan Data
+         */
+        const STORAGE_KEY = 'labops_monitor_assets_v1';
+
+        // Data sampel realistis untuk 3 Lab Komputer
+        const DEFAULT_SAMPLE_DATA = [
+            // LAB 1 - Lab Pemrograman & Jaringan
+            {
+                id: 'ast-101',
+                code: 'LAB1-PC01..10',
+                lab: 'Lab 1',
+                qty: 10,
+                hw: 'Intel Core i5-12400, RAM 16GB DDR4, NVMe SSD 512GB',
+                sw: 'Windows 11 Pro, VS Code, Python 3.12, Docker, Git, Chrome',
+                lastMaintenance: '2026-12-01',
+                status: 'Siap Pakai',
+                notes: 'Batch PC siswa baris depan. Pembersihan debu & update Windows selesai.'
+            },
+            {
+                id: 'ast-102',
+                code: 'LAB1-PC11',
+                lab: 'Lab 1',
+                qty: 1,
+                hw: 'Intel Core i5-12400, RAM 16GB DDR4, NVMe SSD 512GB',
+                sw: 'Windows 11 Pro, VS Code, Python 3.12, VirtualBox',
+                lastMaintenance: '2026-11-15',
+                status: 'Dalam Pengerjaan',
+                notes: 'PSU drop saat beban tinggi, sedang proses penggantian unit PSU baru.'
+            },
+            {
+                id: 'ast-103',
+                code: 'LAB1-PC12',
+                lab: 'Lab 1',
+                qty: 1,
+                hw: 'Intel Core i5-12400, RAM 16GB DDR4, NVMe SSD 512GB',
+                sw: 'Windows 11 Pro, VS Code, XAMPP, Node.js',
+                lastMaintenance: '2026-12-10',
+                status: 'Selesai Pengerjaan',
+                notes: 'Install ulang OS karena corrupt & aktivasi lisensi selesai. Siap uji coba.'
+            },
+            {
+                id: 'ast-104',
+                code: 'LAB1-SW-CORE',
+                lab: 'Lab 1',
+                qty: 2,
+                hw: 'MikroTik CRS326-24G-2S+RM Managed Switch 24-Port',
+                sw: 'RouterOS v7.16 (VLAN Lab 1 & Gateway)',
+                lastMaintenance: '2026-11-28',
+                status: 'Siap Pakai',
+                notes: 'Backup konfigurasi VLAN & pengecekan kabel patch cord rack server.'
+            },
+
+            // LAB 2 - Lab Desain Grafis & Multimedia
+            {
+                id: 'ast-201',
+                code: 'LAB2-WS01..08',
+                lab: 'Lab 2',
+                qty: 8,
+                hw: 'Intel Core i7-13700, RAM 32GB DDR5, SSD 1TB, RTX 3060 12GB',
+                sw: 'Windows 11 Pro, Adobe CC 2025 (Ps, Ai, Pr, Ae), Blender 4.2',
+                lastMaintenance: '2026-12-03',
+                status: 'Siap Pakai',
+                notes: 'Workstation multimedia. Kalibrasi warna monitor & update driver NVIDIA Studio.'
+            },
+            {
+                id: 'ast-202',
+                code: 'LAB2-WS09',
+                lab: 'Lab 2',
+                qty: 1,
+                hw: 'Intel Core i7-13700, RAM 32GB DDR5, SSD 1TB, RTX 3060 12GB',
+                sw: 'Windows 11 Pro, Adobe CC 2025, Blender 4.2',
+                lastMaintenance: '2026-11-10',
+                status: 'Dalam Pengerjaan',
+                notes: 'Suhu CPU mencapai 95°C saat render Blender, sedang ganti thermal paste & cek AIO cooler.'
+            },
+            {
+                id: 'ast-203',
+                code: 'LAB2-WS10',
+                lab: 'Lab 2',
+                qty: 1,
+                hw: 'Intel Core i7-13700, RAM 32GB DDR5, SSD 1TB, RTX 3060 12GB',
+                sw: 'Windows 11 Pro, Adobe CC 2025, DaVinci Resolve',
+                lastMaintenance: '2026-12-09',
+                status: 'Selesai Pengerjaan',
+                notes: 'Upgrade RAM dari 16GB ke 32GB & stresstest memtest86 lulus tanpa error.'
+            },
+
+            // LAB 3 - Lab Administrasi Perkantoran & CBT
+            {
+                id: 'ast-301',
+                code: 'LAB3-PC01..15',
+                lab: 'Lab 3',
+                qty: 15,
+                hw: 'Intel Core i3-12100, RAM 8GB DDR4, SATA SSD 256GB',
+                sw: 'Windows 10 Pro, Microsoft Office 2021, Safe Exam Browser',
+                lastMaintenance: '2026-12-05',
+                status: 'Siap Pakai',
+                notes: 'Unit standar administrasi & ujian CBT. DeepFreeze aktif pada drive C.'
+            },
+            {
+                id: 'ast-302',
+                code: 'LAB3-PC16..17',
+                lab: 'Lab 3',
+                qty: 2,
+                hw: 'Intel Core i3-12100, RAM 8GB DDR4, SATA SSD 256GB',
+                sw: 'Windows 10 Pro, Microsoft Office 2021, Safe Exam Browser',
+                lastMaintenance: '2026-11-20',
+                status: 'Dalam Pengerjaan',
+                notes: 'Port LAN onboard mati tersambar petir ringan, sedang pemasangan PCIe Gigabit LAN Card.'
+            },
+            {
+                id: 'ast-303',
+                code: 'LAB3-PC18',
+                lab: 'Lab 3',
+                qty: 1,
+                hw: 'Intel Core i3-12100, RAM 8GB DDR4, NVMe SSD 256GB',
+                sw: 'Windows 10 Pro, Microsoft Office 2021, Browser CBT',
+                lastMaintenance: '2026-12-11',
+                status: 'Selesai Pengerjaan',
+                notes: 'Penggantian SSD lama yang bad sector ke NVMe baru + cloning image master.'
+            }
+        ];
+
+        let assets = [];
+        let filterLab = 'ALL';
+        let filterStatus = 'ALL';
+        let searchQuery = '';
+        let confirmCallback = null;
+
+        /**
+         * Inisialisasi Aplikasi
+         */
+        function initApp() {
+            loadAssets();
+            renderAll();
+
+            // Tutup dropdown backup jika klik di luar
+            document.addEventListener('click', (e) => {
+                const menu = document.getElementById('backup-dropdown');
+                const btn = document.getElementById('btn-backup-menu');
+                if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target) && !btn.contains(e.target)) {
+                    menu.classList.add('hidden');
+                }
+            });
+        }
+
+        function loadAssets() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed)) {
+                        assets = parsed;
+                        return;
+                    }
+                }
+            } catch (err) {
+                console.error('Gagal memuat localStorage:', err);
+            }
+            assets = JSON.parse(JSON.stringify(DEFAULT_SAMPLE_DATA));
+            saveAssetsToStorage();
+        }
+
+        function saveAssetsToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(assets));
+            } catch (err) {
+                showToast('Gagal menyimpan data ke browser!', 'error');
+            }
+        }
+
+        /**
+         * Filtering & Pencarian
+         */
+        function getFilteredAssets() {
+            return assets.filter(item => {
+                const matchLab = filterLab === 'ALL' || item.lab === filterLab;
+                const matchStatus = filterStatus === 'ALL' || item.status === filterStatus;
+                const q = searchQuery.trim().toLowerCase();
+                const matchQuery = !q ||
+                    item.code.toLowerCase().includes(q) ||
+                    item.lab.toLowerCase().includes(q) ||
+                    item.hw.toLowerCase().includes(q) ||
+                    item.sw.toLowerCase().includes(q) ||
+                    (item.notes && item.notes.toLowerCase().includes(q));
+                return matchLab && matchStatus && matchQuery;
+            });
+        }
+
+        function setLabFilter(lab) {
+            filterLab = lab;
+            document.querySelectorAll('.lab-tab').forEach(btn => {
+                if (btn.dataset.lab === lab) {
+                    btn.className = 'lab-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold transition bg-slate-800 text-white shadow';
+                } else {
+                    btn.className = 'lab-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium text-slate-400 hover:text-white transition';
+                }
+            });
+            renderAll();
+        }
+
+        function setStatusFilter(status) {
+            filterStatus = status;
+            document.getElementById('status-select').value = status;
+            renderAll();
+        }
+
+        function handleSearch(val) {
+            searchQuery = val;
+            const clearBtn = document.getElementById('clear-search-btn');
+            if (val.length > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+            renderAll();
+        }
+
+        function clearSearch() {
+            const input = document.getElementById('search-input');
+            input.value = '';
+            handleSearch('');
+            input.focus();
+        }
+
+        function resetAllFilters() {
+            filterLab = 'ALL';
+            filterStatus = 'ALL';
+            searchQuery = '';
+            document.getElementById('search-input').value = '';
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            document.getElementById('status-select').value = 'ALL';
+            setLabFilter('ALL');
+        }
+
+        /**
+         * Rendering UI Komponen
+         */
+        function renderAll() {
+            const filtered = getFilteredAssets();
+            renderKPIs(filtered);
+            renderSummaries(filtered);
+            renderTableAndCards(filtered);
+        }
+
+        function renderKPIs(filteredList) {
+            // KPI menghitung berdasarkan filter Lab & Pencarian saat ini (atau seluruh data sesuai filter aktif)
+            // Agar selaras dengan filter yang dipilih user:
+            let totalUnits = 0;
+            let readyUnits = 0;
+            let progressUnits = 0;
+            let doneUnits = 0;
+
+            filteredList.forEach(item => {
+                const qty = Number(item.qty) || 1;
+                totalUnits += qty;
+                if (item.status === 'Siap Pakai') readyUnits += qty;
+                else if (item.status === 'Dalam Pengerjaan') progressUnits += qty;
+                else if (item.status === 'Selesai Pengerjaan') doneUnits += qty;
+            });
+
+            document.getElementById('kpi-total').textContent = totalUnits;
+            document.getElementById('kpi-total-entries').textContent = `dari ${filteredList.length} entri`;
+
+            document.getElementById('kpi-ready').textContent = readyUnits;
+            document.getElementById('kpi-ready-pct').textContent = totalUnits ? `${Math.round((readyUnits / totalUnits) * 100)}%` : '0%';
+
+            document.getElementById('kpi-progress').textContent = progressUnits;
+            document.getElementById('kpi-progress-pct').textContent = totalUnits ? `${Math.round((progressUnits / totalUnits) * 100)}%` : '0%';
+
+            document.getElementById('kpi-done').textContent = doneUnits;
+            document.getElementById('kpi-done-pct').textContent = totalUnits ? `${Math.round((doneUnits / totalUnits) * 100)}%` : '0%';
+        }
+
+        function renderSummaries(filteredList) {
+            // 1. Distribusi per Lab (dari seluruh data agar teknisi tetap melihat perbandingan 3 Lab)
+            const labs = ['Lab 1', 'Lab 2', 'Lab 3'];
+            const labContainer = document.getElementById('lab-breakdown-list');
+            labContainer.innerHTML = labs.map(labName => {
+                const labItems = assets.filter(a => a.lab === labName);
+                const total = labItems.reduce((s, a) => s + (Number(a.qty) || 1), 0);
+                const ready = labItems.filter(a => a.status === 'Siap Pakai').reduce((s, a) => s + (Number(a.qty) || 1), 0);
+                const prog = labItems.filter(a => a.status === 'Dalam Pengerjaan').reduce((s, a) => s + (Number(a.qty) || 1), 0);
+                const done = labItems.filter(a => a.status === 'Selesai Pengerjaan').reduce((s, a) => s + (Number(a.qty) || 1), 0);
+
+                const readyW = total ? (ready / total) * 100 : 0;
+                const progW = total ? (prog / total) * 100 : 0;
+                const doneW = total ? (done / total) * 100 : 0;
+
+                return `
+                    <div class="space-y-1.5">
+                        <div class="flex items-center justify-between text-xs">
+                            <span class="font-semibold text-slate-200">${labName}</span>
+                            <span class="font-mono text-slate-400">${total} unit <span class="text-emerald-400">(${ready} siap)</span></span>
+                        </div>
+                        <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden flex">
+                            <div style="width: ${readyW}%" class="bg-emerald-500" title="Siap Pakai: ${ready}"></div>
+                            <div style="width: ${progW}%" class="bg-amber-500" title="Dalam Pengerjaan: ${prog}"></div>
+                            <div style="width: ${doneW}%" class="bg-blue-500" title="Selesai Pengerjaan: ${done}"></div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // 2. Rekap Spesifikasi Hardware (berdasarkan item yang terfilter)
+            const hwMap = {};
+            filteredList.forEach(item => {
+                const key = item.hw.trim();
+                hwMap[key] = (hwMap[key] || 0) + (Number(item.qty) || 1);
+            });
+
+            const hwContainer = document.getElementById('hw-spec-breakdown');
+            const entries = Object.entries(hwMap).sort((a, b) => b[1] - a[1]);
+
+            if (entries.length === 0) {
+                hwContainer.innerHTML = `<p class="text-xs text-slate-500 italic col-span-2">Tidak ada data spesifikasi untuk ditampilkan.</p>`;
+            } else {
+                hwContainer.innerHTML = entries.map(([spec, count]) => `
+                    <div class="flex items-center justify-between gap-3 bg-slate-900 border border-slate-800/90 rounded-lg px-3 py-2">
+                        <span class="text-xs text-slate-300 line-clamp-1" title="${escapeHTML(spec)}">${escapeHTML(spec)}</span>
+                        <span class="shrink-0 text-xs font-mono font-semibold px-2 py-0.5 rounded-md bg-slate-800 text-emerald-400 border border-slate-700">${count} unit</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function renderTableAndCards(list) {
+            const tbody = document.getElementById('asset-table-body');
+            const mobileList = document.getElementById('asset-mobile-list');
+            const emptyState = document.getElementById('empty-state');
+            const subtitle = document.getElementById('table-subtitle');
+
+            const labText = filterLab === 'ALL' ? 'semua laboratorium' : filterLab;
+            const statusText = filterStatus === 'ALL' ? '' : ` • Status: ${filterStatus}`;
+            subtitle.textContent = `Menampilkan ${list.length} entri perangkat di ${labText}${statusText}`;
+
+            if (list.length === 0) {
+                tbody.innerHTML = '';
+                mobileList.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+
+            // Render Desktop Rows
+            tbody.innerHTML = list.map(item => {
+                const badge = getStatusBadgeHTML(item.status);
+                const quickActionBtn = getQuickActionHTML(item);
+                const formattedDate = formatDateID(item.lastMaintenance);
+
+                return `
+                    <tr class="hover:bg-slate-800/40 transition group">
+                        <td class="py-4 px-4 align-top whitespace-nowrap">
+                            <div class="font-mono font-bold text-white text-sm">${escapeHTML(item.code)}</div>
+                            <span class="inline-flex items-center mt-1 px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">
+                                ${escapeHTML(item.lab)}
+                            </span>
+                        </td>
+                        <td class="py-4 px-4 align-top max-w-xs">
+                            <div class="text-slate-200 text-xs leading-relaxed font-medium">${escapeHTML(item.hw)}</div>
+                        </td>
+                        <td class="py-4 px-4 align-top max-w-xs">
+                            <div class="text-slate-300 text-xs leading-relaxed">${escapeHTML(item.sw)}</div>
+                        </td>
+                        <td class="py-4 px-4 align-top text-center whitespace-nowrap">
+                            <span class="inline-flex items-center justify-center min-w-[2.25rem] px-2.5 py-1 rounded-lg bg-slate-800 font-mono font-bold text-xs text-white border border-slate-700">
+                                ${item.qty}
+                            </span>
+                        </td>
+                        <td class="py-4 px-4 align-top whitespace-nowrap">
+                            <div class="text-xs font-mono text-slate-300">${formattedDate}</div>
+                            <div class="text-[11px] text-slate-500 mt-0.5">${getRelativeDaysText(item.lastMaintenance)}</div>
+                        </td>
+                        <td class="py-4 px-4 align-top max-w-xs">
+                            <div>${badge}</div>
+                            ${item.notes ? `<p class="text-xs text-slate-400 mt-1.5 line-clamp-2" title="${escapeHTML(item.notes)}">${escapeHTML(item.notes)}</p>` : ''}
+                        </td>
+                        <td class="py-4 px-4 align-top text-right whitespace-nowrap">
+                            <div class="flex items-center justify-end gap-1.5">
+                                ${quickActionBtn}
+                                <button onclick="openAssetModal('${item.id}')" title="Edit Unit" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                                </button>
+                                <button onclick="confirmDeleteAsset('${item.id}')" title="Hapus Unit" class="p-2 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 border border-slate-700 hover:border-rose-500/40 transition">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Render Mobile Cards
+            mobileList.innerHTML = list.map(item => {
+                const badge = getStatusBadgeHTML(item.status);
+                const quickActionBtn = getQuickActionHTML(item);
+                const formattedDate = formatDateID(item.lastMaintenance);
+
+                return `
+                    <div class="p-4 space-y-3">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-mono font-bold text-white text-sm">${escapeHTML(item.code)}</span>
+                                    <span class="px-2 py-0.5 rounded-md text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700">${escapeHTML(item.lab)}</span>
+                                    <span class="px-2 py-0.5 rounded-md text-[11px] font-mono font-semibold bg-slate-800 text-emerald-400">${item.qty} Unit</span>
+                                </div>
+                                <div class="text-[11px] text-slate-400 mt-1">Maintenance: <span class="font-mono text-slate-300">${formattedDate}</span></div>
+                            </div>
+                            <div>${badge}</div>
+                        </div>
+
+                        <div class="bg-slate-950/70 rounded-xl p-3 border border-slate-800/80 space-y-1.5 text-xs">
+                            <div><span class="text-slate-500 font-semibold">HW:</span> <span class="text-slate-200">${escapeHTML(item.hw)}</span></div>
+                            <div><span class="text-slate-500 font-semibold">SW:</span> <span class="text-slate-300">${escapeHTML(item.sw)}</span></div>
+                            ${item.notes ? `<div class="pt-1 border-t border-slate-800/80 text-slate-400 italic">"${escapeHTML(item.notes)}"</div>` : ''}
+                        </div>
+
+                        <div class="flex items-center justify-end gap-2 pt-1">
+                            ${quickActionBtn}
+                            <button onclick="openAssetModal('${item.id}')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-slate-200 text-xs font-medium border border-slate-700">Edit</button>
+                            <button onclick="confirmDeleteAsset('${item.id}')" class="px-3 py-1.5 rounded-lg bg-slate-800 text-rose-400 text-xs font-medium border border-slate-700">Hapus</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getStatusBadgeHTML(status) {
+            if (status === 'Siap Pakai') {
+                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>Siap Pakai
+                </span>`;
+            }
+            if (status === 'Dalam Pengerjaan') {
+                return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30">
+                    <span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-ping"></span>Dalam Pengerjaan
+                </span>`;
+            }
+            return `<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                <span class="w-1.5 h-1.5 rounded-full bg-blue-400"></span>Selesai Pengerjaan
+            </span>`;
+        }
+
+        function getQuickActionHTML(item) {
+            if (item.status === 'Dalam Pengerjaan') {
+                return `<button onclick="quickAdvanceStatus('${item.id}', 'Selesai Pengerjaan')" title="Tandai Selesai Pengerjaan & Update Tanggal Hari Ini" class="px-2.5 py-1.5 rounded-lg bg-blue-600/20 hover:bg-blue-600 text-blue-300 hover:text-white border border-blue-500/40 text-xs font-semibold transition">
+                    ✓ Selesaikan
+                </button>`;
+            }
+            if (item.status === 'Selesai Pengerjaan') {
+                return `<button onclick="quickAdvanceStatus('${item.id}', 'Siap Pakai')" title="Verifikasi Siap Pakai" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/40 text-xs font-semibold transition">
+                    ✓ Siap Pakai
+                </button>`;
+            }
+            return `<button onclick="quickAdvanceStatus('${item.id}', 'Dalam Pengerjaan')" title="Mulai Maintenance / Perbaikan" class="px-2.5 py-1.5 rounded-lg bg-amber-500/10 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-medium transition">
+                ⚙ Maintenance
+            </button>`;
+        }
+
+        /**
+         * Aksi Cepat & CRUD Operations
+         */
+        function quickAdvanceStatus(id, newStatus) {
+            const idx = assets.findIndex(a => a.id === id);
+            if (idx === -1) return;
+
+            const todayStr = getTodayISO();
+            assets[idx].status = newStatus;
+
+            // Update otomatis tanggal maintenance saat pekerjaan diselesaikan atau ditandai siap pakai
+            if (newStatus === 'Selesai Pengerjaan' || newStatus === 'Siap Pakai') {
+                assets[idx].lastMaintenance = todayStr;
+            }
+
+            saveAssetsToStorage();
+            renderAll();
+            showToast(`Status ${assets[idx].code} diubah menjadi "${newStatus}"`, 'success');
+        }
+
+        function openAssetModal(id = null) {
+            const modal = document.getElementById('asset-modal');
+            const title = document.getElementById('modal-title');
+            const form = document.getElementById('asset-form');
+            form.reset();
+
+            if (id) {
+                const item = assets.find(a => a.id === id);
+                if (!item) return;
+                title.textContent = `Edit Unit: ${item.code}`;
+                document.getElementById('asset-id').value = item.id;
+                document.getElementById('field-code').value = item.code;
+                document.getElementById('field-lab').value = item.lab;
+                document.getElementById('field-qty').value = item.qty;
+                document.getElementById('field-hw').value = item.hw;
+                document.getElementById('field-sw').value = item.sw;
+                document.getElementById('field-date').value = item.lastMaintenance;
+                document.getElementById('field-status').value = item.status;
+                document.getElementById('field-notes').value = item.notes || '';
+            } else {
+                title.textContent = 'Tambah Unit / Aset Baru';
+                document.getElementById('asset-id').value = '';
+                document.getElementById('field-lab').value = filterLab !== 'ALL' ? filterLab : 'Lab 1';
+                document.getElementById('field-qty').value = 1;
+                document.getElementById('field-date').value = getTodayISO();
+                document.getElementById('field-status').value = 'Siap Pakai';
+            }
+
+            modal.classList.remove('hidden');
+        }
+
+        function closeAssetModal() {
+            document.getElementById('asset-modal').classList.add('hidden');
+        }
+
+        function saveAsset(event) {
+            event.preventDefault();
+            const id = document.getElementById('asset-id').value;
+            const payload = {
+                id: id || 'ast-' + Date.now(),
+                code: document.getElementById('field-code').value.trim(),
+                lab: document.getElementById('field-lab').value,
+                qty: Math.max(1, parseInt(document.getElementById('field-qty').value, 10) || 1),
+                hw: document.getElementById('field-hw').value.trim(),
+                sw: document.getElementById('field-sw').value.trim(),
+                lastMaintenance: document.getElementById('field-date').value,
+                status: document.getElementById('field-status').value,
+                notes: document.getElementById('field-notes').value.trim()
+            };
+
+            if (id) {
+                const idx = assets.findIndex(a => a.id === id);
+                if (idx !== -1) assets[idx] = payload;
+                showToast(`Data ${payload.code} berhasil diperbarui.`, 'success');
+            } else {
+                assets.unshift(payload);
+                showToast(`Unit baru ${payload.code} berhasil ditambahkan.`, 'success');
+            }
+
+            saveAssetsToStorage();
+            closeAssetModal();
+            renderAll();
+        }
+
+        function confirmDeleteAsset(id) {
+            const item = assets.find(a => a.id === id);
+            if (!item) return;
+
+            openConfirmModal(
+                'Hapus Data Perangkat?',
+                `Anda akan menghapus entri "${item.code}" (${item.lab} • ${item.qty} unit). Tindakan ini tidak dapat dibatalkan.`,
+                () => {
+                    assets = assets.filter(a => a.id !== id);
+                    saveAssetsToStorage();
+                    renderAll();
+                    showToast(`Unit ${item.code} telah dihapus.`, 'info');
+                }
+            );
+        }
+
+        function openResetConfirmModal() {
+            openConfirmModal(
+                'Reset ke Data Contoh Awal?',
+                'Seluruh perubahan yang Anda buat saat ini akan diganti kembali dengan data sampel default Lab 1, Lab 2, dan Lab 3.',
+                () => {
+                    assets = JSON.parse(JSON.stringify(DEFAULT_SAMPLE_DATA));
+                    saveAssetsToStorage();
+                    resetAllFilters();
+                    showToast('Data berhasil di-reset ke contoh awal.', 'info');
+                }
+            );
+        }
+
+        /**
+         * Custom Confirmation Modal Helpers
+         */
+        function openConfirmModal(title, message, onConfirm) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmCallback = onConfirm;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+
+            const actionBtn = document.getElementById('confirm-action-btn');
+            actionBtn.onclick = () => {
+                if (typeof confirmCallback === 'function') confirmCallback();
+                closeConfirmModal();
+            };
+        }
+
+        function closeConfirmModal() {
+            document.getElementById('confirm-modal').classList.add('hidden');
+            confirmCallback = null;
+        }
+
+        /**
+         * Export / Import Data (CSV & JSON)
+         */
+        function toggleBackupMenu() {
+            document.getElementById('backup-dropdown').classList.toggle('hidden');
+        }
+
+        function exportCSV() {
+            const headers = ['Kode Unit', 'Lokasi Lab', 'Jumlah', 'Spesifikasi Hardware', 'Spesifikasi Software', 'Terakhir Maintenance', 'Status', 'Catatan'];
+            const rows = assets.map(a => [
+                `"${a.code.replace(/"/g, '""')}"`,
+                `"${a.lab}"`,
+                a.qty,
+                `"${a.hw.replace(/"/g, '""')}"`,
+                `"${a.sw.replace(/"/g, '""')}"`,
+                `"${a.lastMaintenance}"`,
+                `"${a.status}"`,
+                `"${(a.notes || '').replace(/"/g, '""')}"`
+            ]);
+
+            const csvContent = '\uFEFF' + [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            downloadBlob(blob, `Laporan_Aset_Lab_${getTodayISO()}.csv`);
+            showToast('File CSV berhasil diunduh.', 'success');
+        }
+
+        function exportJSON() {
+            const jsonStr = JSON.stringify(assets, null, 2);
+            const blob = new Blob([jsonStr], { type: 'application/json' });
+            downloadBlob(blob, `Backup_LabOps_${getTodayISO()}.json`);
+            showToast('Backup JSON berhasil diunduh.', 'success');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (!Array.isArray(parsed)) throw new Error('Format tidak valid');
+                    // Validasi struktur minimal
+                    const valid = parsed.every(item => item.code && item.lab && item.hw && item.status);
+                    if (!valid) throw new Error('Struktur data aset tidak lengkap');
+
+                    assets = parsed;
+                    saveAssetsToStorage();
+                    renderAll();
+                    showToast(`Berhasil memulihkan ${assets.length} entri dari backup JSON.`, 'success');
+                } catch (err) {
+                    showToast('File JSON tidak valid atau rusak!', 'error');
+                }
+                event.target.value = '';
+            };
+            reader.readAsText(file);
+        }
+
+        function downloadBlob(blob, filename) {
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = filename;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        /**
+         * UI & Utility Helpers
+         */
+        function toggleSpecSummary() {
+            const body = document.getElementById('spec-summary-body');
+            const chevron = document.getElementById('spec-summary-chevron');
+            body.classList.toggle('hidden');
+            chevron.classList.toggle('rotate-180');
+        }
+
+        function getTodayISO() {
+            const now = new Date();
+            const offset = now.getTimezoneOffset();
+            const local = new Date(now.getTime() - (offset * 60 * 1000));
+            return local.toISOString().split('T')[0];
+        }
+
+        function formatDateID(isoDate) {
+            if (!isoDate) return '-';
+            const parts = isoDate.split('-');
+            if (parts.length !== 3) return isoDate;
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+            const mIdx = parseInt(parts[1], 10) - 1;
+            return `${parts[2]} ${months[mIdx] || parts[1]} ${parts[0]}`;
+        }
+
+        function getRelativeDaysText(isoDate) {
+            if (!isoDate) return '';
+            const target = new Date(isoDate + 'T00:00:00');
+            const today = new Date(getTodayISO() + 'T00:00:00');
+            const diffDays = Math.round((today - target) / (1000 * 60 * 60 * 24));
+            if (diffDays === 0) return 'Hari ini';
+            if (diffDays === 1) return 'Kemarin';
+            if (diffDays > 1) return `${diffDays} hari lalu`;
+            return 'Terjadwal';
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-slate-800 border-emerald-500/50 text-emerald-200',
+                error: 'bg-slate-800 border-rose-500/50 text-rose-200',
+                info: 'bg-slate-800 border-blue-500/50 text-blue-200'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl border shadow-2xl text-xs sm:text-sm font-medium transition-all duration-300 transform translate-y-2 opacity-0 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<span>${escapeHTML(message)}</span>`;
+            container.appendChild(toast);
+
+            requestAnimationFrame(() => {
+                toast.classList.remove('translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', 'translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // Jalankan saat halaman selesai dimuat
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
